@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Routing Config Generator</title>
+    <meta name="description" content="Generate PSP routing JSON configurations from natural language descriptions.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        /* ── Reset & Variables ─────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-primary: #0b0f1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --border: rgba(99, 102, 241, 0.2);
+            --border-focus: rgba(99, 102, 241, 0.5);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+            --success: #22c55e;
+            --error: #ef4444;
+            --json-key: #93c5fd;
+            --json-string: #86efac;
+            --json-number: #fbbf24;
+            --json-null: #f87171;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* ── Background Effect ─────────────────────────── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 600px 400px at 20% 20%, rgba(99, 102, 241, 0.08), transparent),
+                radial-gradient(ellipse 500px 500px at 80% 80%, rgba(139, 92, 246, 0.06), transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Layout ────────────────────────────────────── */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 48px 24px 80px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── Header ────────────────────────────────────── */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .header__badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--border);
+            color: var(--accent-hover);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+
+        .header__badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f1f5f9, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        .header__sub {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* ── Card ──────────────────────────────────────── */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 24px;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            border-color: var(--border-focus);
+        }
+
+        .card__label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 12px;
+        }
+
+        /* ── Inputs ─────────────────────────────────────── */
+        .input-field {
+            width: 100%;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            padding: 14px 16px;
+            transition: var(--transition);
+        }
+
+        .input-field::placeholder {
+            color: var(--text-muted);
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        textarea {
+            min-height: 160px;
+            line-height: 1.7;
+            resize: vertical;
+        }
+
+        .field-group {
+            margin-bottom: 20px;
+        }
+
+        .field-hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .field-hint svg {
+            vertical-align: -2px;
+            margin-right: 4px;
+        }
+
+        /* ── Buttons ───────────────────────────────────── */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 28px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .btn--primary {
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            color: #fff;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .btn--primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.35);
+        }
+
+        .btn--primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn--secondary {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--border);
+            color: var(--accent-hover);
+        }
+
+        .btn--secondary:hover {
+            background: rgba(99, 102, 241, 0.18);
+            border-color: var(--border-focus);
+        }
+
+        .btn--copy {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+            color: var(--success);
+        }
+
+        .btn--copy:hover {
+            background: rgba(34, 197, 94, 0.18);
+        }
+
+        /* ── Spinner ───────────────────────────────────── */
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── Output ────────────────────────────────────── */
+        .output-section {
+            display: none;
+        }
+
+        .output-section.visible {
+            display: block;
+        }
+
+        .json-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .json-header__left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .json-header__dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+        }
+
+        .json-header__title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .json-output {
+            background: #0d1117;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            border-radius: var(--radius-sm);
+            padding: 24px;
+            overflow-x: auto;
+            max-height: 520px;
+            overflow-y: auto;
+        }
+
+        .json-output pre {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.82rem;
+            line-height: 1.65;
+            white-space: pre;
+            margin: 0;
+        }
+
+        /* ── JSON Syntax Highlighting ──────────────────── */
+        .json-key {
+            color: var(--json-key);
+        }
+
+        .json-string {
+            color: var(--json-string);
+        }
+
+        .json-number {
+            color: var(--json-number);
+        }
+
+        .json-null {
+            color: var(--json-null);
+            font-style: italic;
+        }
+
+        .json-brace {
+            color: var(--text-muted);
+        }
+
+        /* ── Error ─────────────────────────────────────── */
+        .error-msg {
+            display: none;
+            padding: 14px 18px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: var(--radius-sm);
+            color: var(--error);
+            font-size: 0.9rem;
+            margin-top: 16px;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        /* ── Stats Bar ─────────────────────────────────── */
+        .stats {
+            display: flex;
+            gap: 24px;
+            margin-top: 16px;
+            opacity: 0.6;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .stats span {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        /* ── Responsive ────────────────────────────────── */
+        @media (max-width: 640px) {
+            .container {
+                padding: 24px 16px 48px;
+            }
+
+            h1 {
+                font-size: 1.6rem;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .btn-row {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        /* ── Fade-in animation ─────────────────────────── */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card,
+        .header {
+            animation: fadeUp 0.5s ease-out both;
+        }
+
+        .card:nth-child(2) {
+            animation-delay: 0.08s;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header__badge">PSP Routing Engine</div>
+            <h1>Routing Config Generator</h1>
+            <p class="header__sub">Describe your payment routing rules in plain English — get production-ready JSON.</p>
+        </div>
+
+        <!-- Input Card -->
+        <div class="card">
+            <div class="field-group">
+                <div class="card__label">OpenAI API Key</div>
+                <input type="password" id="apiKeyInput" class="input-field" placeholder="sk-..." autocomplete="off"
+                    spellcheck="false">
+                <div class="field-hint">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    Your key is sent directly to OpenAI and never stored on the server.
+                </div>
+            </div>
+
+            <div class="field-group">
+                <div class="card__label">Routing Description</div>
+                <textarea id="promptInput" class="input-field"
+                    placeholder="Example: For payins in ARS via bank_transfer_argentina, route to MID Botana Payin (UUID: 9baa3bac-722c-456c-b187-7060ad87d4ac). For payouts in ARS via bank_transfer_argentina, route to MID Botana Payout KIS (UUID: 77f6f980-e251-4270-813b-0842702dda6c)."></textarea>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn--primary" id="generateBtn" onclick="generateConfig()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                    Generate JSON
+                </button>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+        </div>
+
+        <!-- Output Card -->
+        <div class="output-section" id="outputSection">
+            <div class="card">
+                <div class="json-header">
+                    <div class="json-header__left">
+                        <div class="json-header__dot"></div>
+                        <div class="json-header__title">Generated Configuration</div>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn--copy" onclick="copyJson()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" />
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                            </svg>
+                            Copy
+                        </button>
+                        <button class="btn btn--secondary" onclick="downloadJson()">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            Download JSON
+                        </button>
+                    </div>
+                </div>
+                <div class="json-output">
+                    <pre id="jsonOutput"></pre>
+                </div>
+                <div class="stats" id="statsBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentJson = null;
+
+        // Persist API key in localStorage
+        const apiKeyEl = document.getElementById('apiKeyInput');
+        const savedKey = localStorage.getItem('openai_api_key');
+        if (savedKey) apiKeyEl.value = savedKey;
+        apiKeyEl.addEventListener('input', () => {
+            localStorage.setItem('openai_api_key', apiKeyEl.value);
+        });
+
+        async function generateConfig() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            const prompt = document.getElementById('promptInput').value.trim();
+            const btn = document.getElementById('generateBtn');
+            const errorEl = document.getElementById('errorMsg');
+            const outputSection = document.getElementById('outputSection');
+
+            if (!apiKey) {
+                showError('Please enter your OpenAI API key.');
+                return;
+            }
+
+            if (!prompt) {
+                showError('Please enter a routing description.');
+                return;
+            }
+
+            // Loading state
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner"></div> Generating…';
+            errorEl.classList.remove('visible');
+            outputSection.classList.remove('visible');
+
+            try {
+                const res = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, api_key: apiKey }),
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || 'Server error');
+                }
+
+                currentJson = data;
+                renderJson(data);
+                outputSection.classList.add('visible');
+                outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Generate JSON
+            `;
+            }
+        }
+
+        function renderJson(data) {
+            const jsonStr = JSON.stringify(data, null, 2);
+            const highlighted = syntaxHighlight(jsonStr);
+            document.getElementById('jsonOutput').innerHTML = highlighted;
+
+            // Stats
+            const nodeCount = data.nodes ? Object.keys(data.nodes).length : 0;
+            const midCount = data.nodes
+                ? Object.values(data.nodes).filter(n => n.type === 'mid').length
+                : 0;
+            const charCount = jsonStr.length;
+            document.getElementById('statsBar').innerHTML =
+                `<div><span>${nodeCount}</span> nodes</div>` +
+                `<div><span>${midCount}</span> MIDs</div>` +
+                `<div><span>${charCount.toLocaleString()}</span> chars</div>`;
+        }
+
+        function syntaxHighlight(json) {
+            return json.replace(
+                /("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+                function (match) {
+                    let cls = 'json-number';
+                    if (/^"/.test(match)) {
+                        if (/:$/.test(match)) {
+                            cls = 'json-key';
+                        } else {
+                            cls = 'json-string';
+                        }
+                    } else if (/true|false/.test(match)) {
+                        cls = 'json-null';
+                    } else if (/null/.test(match)) {
+                        cls = 'json-null';
+                    }
+                    return '<span class="' + cls + '">' + match + '</span>';
+                }
+            );
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = '⚠ ' + msg;
+            el.classList.add('visible');
+        }
+
+        function downloadJson() {
+            if (!currentJson) return;
+            const blob = new Blob([JSON.stringify(currentJson, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const flowId = currentJson.flowId || 'flow-config';
+            a.href = url;
+            a.download = flowId + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function copyJson() {
+            if (!currentJson) return;
+            navigator.clipboard.writeText(JSON.stringify(currentJson, null, 2)).then(() => {
+                const btn = event.currentTarget;
+                const origHTML = btn.innerHTML;
+                btn.innerHTML = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                Copied!
+            `;
+                setTimeout(() => { btn.innerHTML = origHTML; }, 1500);
+            });
+        }
+
+        // Allow Ctrl+Enter to submit
+        document.getElementById('promptInput').addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                generateConfig();
+            }
+        });
+    </script>
+
+</body>
+
+</html>
